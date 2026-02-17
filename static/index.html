@@ -1,0 +1,431 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Patient Management System</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body { font-family: 'Segoe UI', sans-serif; background: #f0f2f5; color: #333; }
+
+        header {
+            background: #2c3e50; color: white; padding: 20px;
+            text-align: center; font-size: 1.5rem;
+        }
+
+        .container { max-width: 900px; margin: 20px auto; padding: 0 15px; }
+
+        .tabs {
+            display: flex; gap: 5px; margin-bottom: 20px; flex-wrap: wrap;
+        }
+        .tabs button {
+            padding: 10px 18px; border: none; background: #bdc3c7;
+            color: #2c3e50; cursor: pointer; border-radius: 6px 6px 0 0;
+            font-size: 0.95rem; font-weight: 600;
+        }
+        .tabs button.active { background: #2c3e50; color: white; }
+
+        .panel {
+            display: none; background: white; padding: 25px;
+            border-radius: 0 8px 8px 8px; box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+        .panel.active { display: block; }
+
+        h2 { margin-bottom: 15px; color: #2c3e50; }
+
+        label { display: block; margin: 8px 0 4px; font-weight: 600; font-size: 0.9rem; }
+        input, select {
+            width: 100%; padding: 9px 12px; border: 1px solid #ccc;
+            border-radius: 5px; font-size: 0.95rem; margin-bottom: 5px;
+        }
+
+        .form-row { display: flex; gap: 15px; }
+        .form-row > div { flex: 1; }
+
+        .btn {
+            padding: 10px 22px; border: none; border-radius: 5px;
+            cursor: pointer; font-size: 0.95rem; font-weight: 600;
+            margin-top: 12px; color: white;
+        }
+        .btn-primary { background: #2c3e50; }
+        .btn-danger { background: #e74c3c; }
+        .btn-success { background: #27ae60; }
+        .btn:hover { opacity: 0.9; }
+
+        table {
+            width: 100%; border-collapse: collapse; margin-top: 15px;
+        }
+        th, td {
+            padding: 10px 12px; text-align: left; border-bottom: 1px solid #eee;
+            font-size: 0.9rem;
+        }
+        th { background: #2c3e50; color: white; }
+        tr:hover { background: #f9f9f9; }
+
+        .msg {
+            padding: 10px 15px; border-radius: 5px; margin-top: 12px;
+            font-weight: 500; display: none;
+        }
+        .msg.success { background: #d4edda; color: #155724; display: block; }
+        .msg.error { background: #f8d7da; color: #721c24; display: block; }
+
+        .badge {
+            padding: 3px 10px; border-radius: 12px; font-size: 0.8rem;
+            color: white; font-weight: 600;
+        }
+        .badge-underweight { background: #3498db; }
+        .badge-normal { background: #27ae60; }
+        .badge-overweight { background: #f39c12; }
+        .badge-obese { background: #e74c3c; }
+
+        .delete-btn {
+            background: #e74c3c; color: white; border: none;
+            padding: 5px 12px; border-radius: 4px; cursor: pointer; font-size: 0.8rem;
+        }
+    </style>
+</head>
+<body>
+
+<header>Patient Management System</header>
+
+<div class="container">
+    <div class="tabs">
+        <button class="active" onclick="showTab('view')">All Patients</button>
+        <button onclick="showTab('create')">Add Patient</button>
+        <button onclick="showTab('update')">Update Patient</button>
+        <button onclick="showTab('search')">Search</button>
+        <button onclick="showTab('sort')">Sort</button>
+    </div>
+
+    <!-- VIEW ALL -->
+    <div id="view" class="panel active">
+        <h2>All Patients</h2>
+        <button class="btn btn-primary" onclick="loadPatients()">Refresh</button>
+        <table>
+            <thead>
+                <tr>
+                    <th>ID</th><th>Name</th><th>City</th><th>Age</th>
+                    <th>Gender</th><th>Height</th><th>Weight</th>
+                    <th>BMI</th><th>Verdict</th><th>Action</th>
+                </tr>
+            </thead>
+            <tbody id="patientTable"></tbody>
+        </table>
+        <div id="viewMsg" class="msg"></div>
+    </div>
+
+    <!-- CREATE -->
+    <div id="create" class="panel">
+        <h2>Add New Patient</h2>
+        <div class="form-row">
+            <div><label>Patient ID</label><input id="cId" placeholder="e.g. P004"></div>
+            <div><label>Name</label><input id="cName" placeholder="Full name"></div>
+        </div>
+        <div class="form-row">
+            <div><label>City</label><input id="cCity" placeholder="City"></div>
+            <div><label>Age</label><input id="cAge" type="number" min="1" max="119"></div>
+        </div>
+        <div class="form-row">
+            <div>
+                <label>Gender</label>
+                <select id="cGender">
+                    <option value="male">Male</option>
+                    <option value="female">Female</option>
+                    <option value="other">Other</option>
+                </select>
+            </div>
+            <div><label>Height (m)</label><input id="cHeight" type="number" step="0.01" min="0.1"></div>
+            <div><label>Weight (kg)</label><input id="cWeight" type="number" step="0.1" min="0.1"></div>
+        </div>
+        <button class="btn btn-success" onclick="createPatient()">Add Patient</button>
+        <div id="createMsg" class="msg"></div>
+    </div>
+
+    <!-- UPDATE -->
+    <div id="update" class="panel">
+        <h2>Update Patient</h2>
+        <label>Patient ID to update</label>
+        <input id="uId" placeholder="e.g. P001">
+        <button class="btn btn-primary" onclick="fetchPatientForUpdate()" style="margin-bottom:15px">Load</button>
+        <div id="updateForm" style="display:none">
+            <div class="form-row">
+                <div><label>Name</label><input id="uName"></div>
+                <div><label>City</label><input id="uCity"></div>
+            </div>
+            <div class="form-row">
+                <div><label>Age</label><input id="uAge" type="number" min="1" max="119"></div>
+                <div>
+                    <label>Gender</label>
+                    <select id="uGender">
+                        <option value="male">Male</option>
+                        <option value="female">Female</option>
+                        <option value="other">Other</option>
+                    </select>
+                </div>
+            </div>
+            <div class="form-row">
+                <div><label>Height (m)</label><input id="uHeight" type="number" step="0.01" min="0.1"></div>
+                <div><label>Weight (kg)</label><input id="uWeight" type="number" step="0.1" min="0.1"></div>
+            </div>
+            <button class="btn btn-success" onclick="updatePatient()">Update</button>
+        </div>
+        <div id="updateMsg" class="msg"></div>
+    </div>
+
+    <!-- SEARCH -->
+    <div id="search" class="panel">
+        <h2>Search Patient by ID</h2>
+        <label>Patient ID</label>
+        <input id="sId" placeholder="e.g. P001">
+        <button class="btn btn-primary" onclick="searchPatient()">Search</button>
+        <div id="searchResult" style="margin-top:15px"></div>
+        <div id="searchMsg" class="msg"></div>
+    </div>
+
+    <!-- SORT -->
+    <div id="sort" class="panel">
+        <h2>Sort Patients</h2>
+        <div class="form-row">
+            <div>
+                <label>Sort By</label>
+                <select id="sortBy">
+                    <option value="height">Height</option>
+                    <option value="weight">Weight</option>
+                    <option value="bmi">BMI</option>
+                </select>
+            </div>
+            <div>
+                <label>Order</label>
+                <select id="sortOrder">
+                    <option value="asc">Ascending</option>
+                    <option value="desc">Descending</option>
+                </select>
+            </div>
+        </div>
+        <button class="btn btn-primary" onclick="sortPatients()">Sort</button>
+        <table style="margin-top:15px">
+            <thead>
+                <tr>
+                    <th>Name</th><th>City</th><th>Age</th>
+                    <th>Height</th><th>Weight</th><th>BMI</th><th>Verdict</th>
+                </tr>
+            </thead>
+            <tbody id="sortTable"></tbody>
+        </table>
+        <div id="sortMsg" class="msg"></div>
+    </div>
+</div>
+
+<script>
+    const API = '';
+
+    // --- Tabs ---
+    function showTab(id) {
+        document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+        document.querySelectorAll('.tabs button').forEach(b => b.classList.remove('active'));
+        document.getElementById(id).classList.add('active');
+        event.target.classList.add('active');
+        if (id === 'view') loadPatients();
+    }
+
+    // --- Messages ---
+    function showMsg(elId, text, type) {
+        const el = document.getElementById(elId);
+        el.textContent = text;
+        el.className = 'msg ' + type;
+        setTimeout(() => el.className = 'msg', 4000);
+    }
+
+    function verdictBadge(verdict) {
+        const cls = {
+            'Underweight': 'badge-underweight',
+            'Normal weight': 'badge-normal',
+            'Overweight': 'badge-overweight',
+            'Obese': 'badge-obese'
+        };
+        return `<span class="badge ${cls[verdict] || ''}">${verdict}</span>`;
+    }
+
+    // --- VIEW ALL ---
+    async function loadPatients() {
+        try {
+            const res = await fetch(API + '/view');
+            const data = await res.json();
+            const tbody = document.getElementById('patientTable');
+            tbody.innerHTML = '';
+            for (const [id, p] of Object.entries(data)) {
+                tbody.innerHTML += `<tr>
+                    <td>${id}</td><td>${p.name}</td><td>${p.city}</td>
+                    <td>${p.age}</td><td>${p.gender}</td>
+                    <td>${p.height}</td><td>${p.weight}</td>
+                    <td>${p.bmi}</td><td>${verdictBadge(p.verdict)}</td>
+                    <td><button class="delete-btn" onclick="deletePatient('${id}')">Delete</button></td>
+                </tr>`;
+            }
+            if (!Object.keys(data).length) {
+                tbody.innerHTML = '<tr><td colspan="10" style="text-align:center">No patients found</td></tr>';
+            }
+        } catch (e) {
+            showMsg('viewMsg', 'Failed to load patients: ' + e.message, 'error');
+        }
+    }
+
+    // --- CREATE ---
+    async function createPatient() {
+        const body = {
+            id: document.getElementById('cId').value.trim(),
+            name: document.getElementById('cName').value.trim(),
+            city: document.getElementById('cCity').value.trim(),
+            age: parseInt(document.getElementById('cAge').value),
+            gender: document.getElementById('cGender').value,
+            height: parseFloat(document.getElementById('cHeight').value),
+            weight: parseFloat(document.getElementById('cWeight').value)
+        };
+        if (!body.id || !body.name || !body.city || !body.age || !body.height || !body.weight) {
+            showMsg('createMsg', 'Please fill all fields', 'error');
+            return;
+        }
+        try {
+            const res = await fetch(API + '/create', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(body)
+            });
+            const data = await res.json();
+            if (res.ok) {
+                showMsg('createMsg', data.message, 'success');
+                document.querySelectorAll('#create input').forEach(i => i.value = '');
+            } else {
+                showMsg('createMsg', data.detail || 'Error creating patient', 'error');
+            }
+        } catch (e) {
+            showMsg('createMsg', 'Request failed: ' + e.message, 'error');
+        }
+    }
+
+    // --- SEARCH ---
+    async function searchPatient() {
+        const id = document.getElementById('sId').value.trim();
+        if (!id) { showMsg('searchMsg', 'Enter a patient ID', 'error'); return; }
+        try {
+            const res = await fetch(API + '/patient/' + id);
+            const div = document.getElementById('searchResult');
+            if (res.ok) {
+                const p = await res.json();
+                div.innerHTML = `<table>
+                    <tr><th>Field</th><th>Value</th></tr>
+                    <tr><td>Name</td><td>${p.name}</td></tr>
+                    <tr><td>City</td><td>${p.city}</td></tr>
+                    <tr><td>Age</td><td>${p.age}</td></tr>
+                    <tr><td>Gender</td><td>${p.gender}</td></tr>
+                    <tr><td>Height</td><td>${p.height} m</td></tr>
+                    <tr><td>Weight</td><td>${p.weight} kg</td></tr>
+                    <tr><td>BMI</td><td>${p.bmi}</td></tr>
+                    <tr><td>Verdict</td><td>${verdictBadge(p.verdict)}</td></tr>
+                </table>`;
+            } else {
+                const err = await res.json();
+                div.innerHTML = '';
+                showMsg('searchMsg', err.detail || 'Patient not found', 'error');
+            }
+        } catch (e) {
+            showMsg('searchMsg', 'Request failed: ' + e.message, 'error');
+        }
+    }
+
+    // --- UPDATE ---
+    async function fetchPatientForUpdate() {
+        const id = document.getElementById('uId').value.trim();
+        if (!id) { showMsg('updateMsg', 'Enter a patient ID', 'error'); return; }
+        try {
+            const res = await fetch(API + '/patient/' + id);
+            if (res.ok) {
+                const p = await res.json();
+                document.getElementById('uName').value = p.name;
+                document.getElementById('uCity').value = p.city;
+                document.getElementById('uAge').value = p.age;
+                document.getElementById('uGender').value = p.gender;
+                document.getElementById('uHeight').value = p.height;
+                document.getElementById('uWeight').value = p.weight;
+                document.getElementById('updateForm').style.display = 'block';
+            } else {
+                const err = await res.json();
+                showMsg('updateMsg', err.detail || 'Patient not found', 'error');
+                document.getElementById('updateForm').style.display = 'none';
+            }
+        } catch (e) {
+            showMsg('updateMsg', 'Request failed: ' + e.message, 'error');
+        }
+    }
+
+    async function updatePatient() {
+        const id = document.getElementById('uId').value.trim();
+        const body = {
+            name: document.getElementById('uName').value.trim(),
+            city: document.getElementById('uCity').value.trim(),
+            age: parseInt(document.getElementById('uAge').value),
+            gender: document.getElementById('uGender').value,
+            height: parseFloat(document.getElementById('uHeight').value),
+            weight: parseFloat(document.getElementById('uWeight').value)
+        };
+        try {
+            const res = await fetch(API + '/update/' + id, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(body)
+            });
+            const data = await res.json();
+            if (res.ok) {
+                showMsg('updateMsg', data.message, 'success');
+            } else {
+                showMsg('updateMsg', data.detail || 'Error updating patient', 'error');
+            }
+        } catch (e) {
+            showMsg('updateMsg', 'Request failed: ' + e.message, 'error');
+        }
+    }
+
+    // --- DELETE ---
+    async function deletePatient(id) {
+        if (!confirm('Delete patient ' + id + '?')) return;
+        try {
+            const res = await fetch(API + '/delete/' + id, { method: 'DELETE' });
+            const data = await res.json();
+            if (res.ok) {
+                showMsg('viewMsg', data.message, 'success');
+                loadPatients();
+            } else {
+                showMsg('viewMsg', data.detail || 'Error deleting patient', 'error');
+            }
+        } catch (e) {
+            showMsg('viewMsg', 'Request failed: ' + e.message, 'error');
+        }
+    }
+
+    // --- SORT ---
+    async function sortPatients() {
+        const sortBy = document.getElementById('sortBy').value;
+        const order = document.getElementById('sortOrder').value;
+        try {
+            const res = await fetch(API + '/sort?sort_by=' + sortBy + '&order=' + order);
+            const data = await res.json();
+            const tbody = document.getElementById('sortTable');
+            tbody.innerHTML = '';
+            for (const p of data) {
+                tbody.innerHTML += `<tr>
+                    <td>${p.name}</td><td>${p.city}</td><td>${p.age}</td>
+                    <td>${p.height}</td><td>${p.weight}</td>
+                    <td>${p.bmi}</td><td>${verdictBadge(p.verdict)}</td>
+                </tr>`;
+            }
+        } catch (e) {
+            showMsg('sortMsg', 'Request failed: ' + e.message, 'error');
+        }
+    }
+
+    // Load patients on page load
+    loadPatients();
+</script>
+
+</body>
+</html>
